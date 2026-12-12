@@ -12,16 +12,6 @@ import {
   suggestCleanHostSlug,
 } from "./types";
 
-export interface DeclarativeSettingDefinition {
-  id: string;
-  name: string;
-  description: string;
-  type: "text" | "number" | "toggle" | "dropdown" | "button";
-  placeholder?: string;
-  getValue?: () => string | number | boolean;
-  setValue?: (value: string | number | boolean) => Promise<void> | void;
-}
-
 export class DockerFleetSettingTab extends PluginSettingTab {
   plugin: DockerFleetPlugin;
 
@@ -30,75 +20,7 @@ export class DockerFleetSettingTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
-  /**
-   * Obsidian 1.13.0+ declarative settings index for global settings search.
-   */
-  public getSettingDefinitions(): DeclarativeSettingDefinition[] {
-    return [
-      {
-        id: "target-vault-folder",
-        name: "Target vault folder",
-        description:
-          "Root folder where Docker dashboards, server stack notes, and history snapshots will be stored.",
-        type: "text",
-        placeholder: "Docker",
-        getValue: () => this.plugin.settings.targetFolder,
-        setValue: async (value) => {
-          this.plugin.settings.targetFolder = String(value || "").trim() || "Docker";
-          await this.plugin.saveSettings();
-        },
-      },
-      {
-        id: "background-sync-interval",
-        name: "Background sync interval (minutes)",
-        description:
-          "How often to poll active Docker hosts in the background. Set to 0 to disable automatic polling.",
-        type: "number",
-        placeholder: "15",
-        getValue: () => this.plugin.settings.pollIntervalMinutes,
-        setValue: async (value) => {
-          const parsed = parseInt(String(value), 10);
-          this.plugin.settings.pollIntervalMinutes =
-            !isNaN(parsed) && parsed >= 0 ? parsed : 15;
-          await this.plugin.saveSettings();
-          this.plugin.restartPollingTimer();
-        },
-      },
-      {
-        id: "storage-bloat-threshold-gb",
-        name: "Host storage bloat alert threshold (GB)",
-        description:
-          "Reclaimable image/build-cache size (in GB) that triggers an Amber/Red warning during Pro Host Storage Audits.",
-        type: "number",
-        placeholder: "5",
-        getValue: () => this.plugin.settings.storageBloatThresholdGb ?? 5,
-        setValue: async (value) => {
-          const parsed = parseFloat(String(value));
-          this.plugin.settings.storageBloatThresholdGb =
-            !isNaN(parsed) && parsed > 0 ? parsed : 5;
-          await this.plugin.saveSettings();
-        },
-      },
-      {
-        id: "custom-secret-patterns",
-        name: "Custom secret key patterns",
-        description:
-          "Comma-separated environment variable substrings to mask as *** in addition to PASSWORD, SECRET, TOKEN, KEY, PASS.",
-        type: "text",
-        placeholder: "WEBHOOK, PRIVATE, CERT, CREDENTIAL",
-        getValue: () => this.plugin.settings.customSecretPatterns.join(", "),
-        setValue: async (value) => {
-          this.plugin.settings.customSecretPatterns = String(value || "")
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean);
-          await this.plugin.saveSettings();
-        },
-      },
-    ];
-  }
-
-  public renderSettings(): void {
+  public display(): void {
     const { containerEl } = this;
     containerEl.empty();
 
@@ -140,7 +62,7 @@ export class DockerFleetSettingTab extends PluginSettingTab {
           btn.setButtonText("Re-verify").onClick(async () => {
             const res = await this.plugin.licenseManager.validateLicense();
             new Notice(res.message);
-            this.renderSettings();
+            this.display();
           });
         }
       });
@@ -171,7 +93,7 @@ export class DockerFleetSettingTab extends PluginSettingTab {
               pendingKey
             );
             new Notice(res.message);
-            this.renderSettings();
+            this.display();
           });
       })
       .addExtraButton((btn) => {
@@ -182,7 +104,7 @@ export class DockerFleetSettingTab extends PluginSettingTab {
             .onClick(async () => {
               const res = await this.plugin.licenseManager.deactivateLicense();
               new Notice(res.message);
-              this.renderSettings();
+              this.display();
             });
         }
       });
@@ -310,17 +232,13 @@ export class DockerFleetSettingTab extends PluginSettingTab {
             };
             this.plugin.settings.endpoints.push(newEndpoint);
             await this.plugin.saveSettings();
-            this.renderSettings();
+            this.display();
           })
       );
 
     this.plugin.settings.endpoints.forEach((ep, index) => {
       this.renderEndpointCard(containerEl, ep, index);
     });
-  }
-
-  public display(): void {
-    this.renderSettings();
   }
 
   private renderEndpointCard(
@@ -370,7 +288,7 @@ export class DockerFleetSettingTab extends PluginSettingTab {
           .onClick(async () => {
             this.plugin.settings.endpoints.splice(index, 1);
             await this.plugin.saveSettings();
-            this.renderSettings();
+            this.display();
           })
       );
 
@@ -403,7 +321,7 @@ export class DockerFleetSettingTab extends PluginSettingTab {
               endpoint.transport = "http";
             }
             await this.plugin.saveSettings();
-            this.renderSettings();
+            this.display();
           })
       );
 
@@ -424,7 +342,7 @@ export class DockerFleetSettingTab extends PluginSettingTab {
                 endpoint.url = "//./pipe/docker_engine";
               }
               await this.plugin.saveSettings();
-              this.renderSettings();
+              this.display();
             })
         );
     }
@@ -519,7 +437,7 @@ export class DockerFleetSettingTab extends PluginSettingTab {
             new Notice(
               `Discovered ${discovered.length} environment(s) on ${endpoint.name}.`
             );
-            this.renderSettings();
+            this.display();
           } catch (err) {
             new Notice(
               `Environment discovery failed: ${err instanceof Error ? err.message : "check credentials"}`
@@ -617,7 +535,7 @@ export class DockerFleetSettingTab extends PluginSettingTab {
         toggle.setValue(Boolean(endpoint.wudEnabled)).onChange(async (val) => {
           endpoint.wudEnabled = val;
           await this.plugin.saveSettings();
-          this.renderSettings();
+          this.display();
         })
       );
 
