@@ -39,9 +39,6 @@ function parseWudContainerList(rawText: string): WudContainerRaw[] {
 }
 
 export class WudEnricher {
-  /**
-   * Tests reachability of a WUD instance (`GET /api/containers`).
-   */
   public async testWudConnection(
     wudUrl: string,
     wudToken?: string
@@ -161,7 +158,7 @@ export class WudEnricher {
       return trimmed;
     }
     if (trimmed.includes(":")) {
-      const encoded = Buffer.from(trimmed, "utf8").toString("base64");
+      const encoded = btoa(trimmed);
       return `Basic ${encoded}`;
     }
     return `Bearer ${trimmed}`;
@@ -187,7 +184,7 @@ export class WudEnricher {
       throw: true,
     };
 
-    const res = await requestUrl(req);
+    const res: { text: string } = await requestUrl(req);
     return parseWudContainerList(res.text);
   }
 }

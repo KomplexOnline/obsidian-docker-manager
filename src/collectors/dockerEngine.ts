@@ -1,8 +1,3 @@
-import {
-  request as httpRequest,
-  type IncomingMessage,
-  type RequestOptions,
-} from "http";
 import { requestUrl } from "obsidian";
 import { YamlSanitizer } from "../sanitizer";
 import {
@@ -72,6 +67,40 @@ interface DockerSystemDf {
   Images?: Array<{ Size?: number }>;
   Containers?: Array<{ SizeRw?: number }>;
   Volumes?: Array<{ UsageData?: { Size?: number } }>;
+}
+
+interface NodeHttpResponse {
+  statusCode?: number;
+  setEncoding(encoding: string): void;
+  on(event: "data", listener: (chunk: string) => void): void;
+  on(event: "end", listener: () => void): void;
+}
+
+interface NodeHttpRequest {
+  on(event: "error", listener: (err: Error) => void): void;
+  end(): void;
+}
+
+interface NodeHttpModule {
+  request(
+    options: {
+      socketPath: string;
+      path: string;
+      method: string;
+      headers: Record<string, string>;
+    },
+    callback: (res: NodeHttpResponse) => void
+  ): NodeHttpRequest;
+}
+
+function getNodeHttpModule(): NodeHttpModule {
+  const globalWithRequire = globalThis as {
+    require?: (id: string) => unknown;
+  };
+  if (typeof globalWithRequire.require !== "function") {
+    throw new Error("Node.js runtime is unavailable for local socket transport.");
+  }
+  return globalWithRequire.require("http") as NodeHttpModule;
 }
 
 export class DockerEngineCollector implements CollectorAdapter {
@@ -313,7 +342,7 @@ export class DockerEngineCollector implements CollectorAdapter {
       headers["Authorization"] = `Bearer ${config.apiKey}`;
     }
 
-    const response = await requestUrl({
+    const response: { text: string } = await requestUrl({
       url: `${baseUrl}${apiPath}`,
       method: "GET",
       headers,
@@ -330,36 +359,45 @@ export class DockerEngineCollector implements CollectorAdapter {
         : socketPath;
 
     return new Promise<unknown>((resolve, reject) => {
-      const options: RequestOptions = {
-        socketPath: normalizedSocket,
-        path: apiPath,
-        method: "GET",
-        headers: {
-          Accept: "application/json",
-          Host: "docker",
-        },
-      };
+      let nodeHttp: NodeHttpModule;
+      try {
+        nodeHttp = getNodeHttpModule();
+      } catch (err: unknown) {
+        reject(err instanceof Error ? err : new Error(String(err)));
+        return;
+      }
 
-      const req = httpRequest(options, (res: IncomingMessage) => {
-        let raw = "";
-        res.setEncoding("utf8");
-        res.on("data", (chunk: string) => {
-          raw += chunk;
-        });
-        res.on("end", () => {
-          const statusCode = res.statusCode ?? 0;
-          if (statusCode >= 400) {
-            reject(new Error(`Docker socket HTTP ${statusCode}: ${raw}`));
-            return;
-          }
-          try {
-            const parsed: unknown = JSON.parse(raw);
-            resolve(parsed);
-          } catch (err: unknown) {
-            reject(err instanceof Error ? err : new Error(String(err)));
-          }
-        });
-      });
+      const req = nodeHttp.request(
+        {
+          socketPath: normalizedSocket,
+          path: apiPath,
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            Host: "docker",
+          },
+        },
+        (res: NodeHttpResponse) => {
+          let raw = "";
+          res.setEncoding("utf8");
+          res.on("data", (chunk: string) => {
+            raw += chunk;
+          });
+          res.on("end", () => {
+            const statusCode = res.statusCode ?? 0;
+            if (statusCode >= 400) {
+              reject(new Error(`Docker socket HTTP ${statusCode}: ${raw}`));
+              return;
+            }
+            try {
+              const parsed: unknown = JSON.parse(raw);
+              resolve(parsed);
+            } catch (err: unknown) {
+              reject(err instanceof Error ? err : new Error(String(err)));
+            }
+          });
+        }
+      );
 
       req.on("error", (err: Error) => {
         reject(err instanceof Error ? err : new Error(String(err)));
