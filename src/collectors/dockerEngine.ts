@@ -1,4 +1,4 @@
-import { requestUrl } from "obsidian";
+import { Platform, requestUrl } from "obsidian";
 import { YamlSanitizer } from "../sanitizer";
 import {
   CollectorAdapter,
@@ -95,29 +95,14 @@ interface NodeHttpModule {
 
 interface ElectronDesktopWindow {
   require?: (id: string) => unknown;
-  process?: {
-    platform?: string;
-  };
-}
-
-function getDesktopWindow(): ElectronDesktopWindow {
-  return window as unknown as ElectronDesktopWindow;
 }
 
 function getNodeHttpModule(): NodeHttpModule {
-  const desktopWin = getDesktopWindow();
+  const desktopWin = window as unknown as ElectronDesktopWindow;
   if (typeof desktopWin.require !== "function") {
     throw new Error("Node.js runtime is unavailable for local socket transport.");
   }
   return desktopWin.require("http") as NodeHttpModule;
-}
-
-function isWindowsDesktop(): boolean {
-  const platform = getDesktopWindow().process?.platform;
-  if (typeof platform === "string") {
-    return platform === "win32";
-  }
-  return typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent);
 }
 
 export class DockerEngineCollector implements CollectorAdapter {
@@ -370,7 +355,7 @@ export class DockerEngineCollector implements CollectorAdapter {
   }
 
   private socketGet(socketPath: string, apiPath: string): Promise<unknown> {
-    const normalizedSocket = isWindowsDesktop()
+    const normalizedSocket = Platform.isWin
       ? socketPath.replace(/\//g, "\\")
       : socketPath;
 
