@@ -24,29 +24,24 @@ export class DockerFleetSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
 
-    containerEl.createEl("h2", {
-      text: "Docker Fleet & Config Manager Settings",
-    });
+    new Setting(containerEl)
+      .setName("Odin Docker View Settings")
+      .setHeading();
 
     const isPro = this.plugin.licenseManager.isProActive();
 
     // --- Pro License & Polar.sh Activation Card ---
     const licenseBox = containerEl.createDiv({
-      cls: "docker-fleet-license-box",
+      cls: isPro
+        ? "docker-fleet-license-box is-pro"
+        : "docker-fleet-license-box",
     });
-    licenseBox.style.padding = "12px 14px";
-    licenseBox.style.marginBottom = "18px";
-    licenseBox.style.borderRadius = "8px";
-    licenseBox.style.border = isPro
-      ? "1px solid var(--color-green)"
-      : "1px solid var(--background-modifier-border)";
-    licenseBox.style.background = "var(--background-secondary)";
 
     new Setting(licenseBox)
       .setName(
         isPro
-          ? "Docker Fleet Pro — Active"
-          : `Docker Fleet Pro — Free Tier (Up to ${FREE_TIER_MAX_HOSTS} Hosts)`
+          ? "Odin Docker View Pro — Active"
+          : `Odin Docker View Pro — Free Tier (Up to ${FREE_TIER_MAX_HOSTS} Hosts)`
       )
       .setDesc(
         isPro
@@ -202,13 +197,14 @@ export class DockerFleetSettingTab extends PluginSettingTab {
       );
 
     // --- Configured Docker Endpoints ---
-    containerEl.createEl("h3", { text: "Docker Hosts & Control Planes" });
+    new Setting(containerEl)
+      .setName("Docker Hosts & Control Planes")
+      .setHeading();
 
     if (!isPro) {
-      const capNotice = containerEl.createDiv();
-      capNotice.style.marginBottom = "12px";
-      capNotice.style.fontSize = "0.9em";
-      capNotice.style.color = "var(--text-muted)";
+      const capNotice = containerEl.createDiv({
+        cls: "docker-fleet-cap-notice",
+      });
       capNotice.setText(
         `Free Tier syncs up to ${FREE_TIER_MAX_HOSTS} enabled hosts. Upgrade to Pro for unlimited hosts.`
       );
@@ -261,10 +257,6 @@ export class DockerFleetSettingTab extends PluginSettingTab {
     const card = containerEl.createDiv({
       cls: "docker-fleet-endpoint-card",
     });
-    card.style.border = "1px solid var(--background-modifier-border)";
-    card.style.borderRadius = "8px";
-    card.style.padding = "12px 16px";
-    card.style.marginBottom = "16px";
 
     new Setting(card)
       .setName(`Host #${index + 1}: ${endpoint.name || "Unnamed"}`)
@@ -412,11 +404,9 @@ export class DockerFleetSettingTab extends PluginSettingTab {
     card: HTMLElement,
     endpoint: HostEndpointConfig
   ): void {
-    const envBox = card.createDiv();
-    envBox.style.marginTop = "10px";
-    envBox.style.padding = "10px 12px";
-    envBox.style.borderRadius = "6px";
-    envBox.style.background = "var(--background-secondary)";
+    const envBox = card.createDiv({
+      cls: "docker-fleet-sub-box",
+    });
 
     new Setting(envBox)
       .setName("Multi-Environment → Host Routing Map")
@@ -534,11 +524,9 @@ export class DockerFleetSettingTab extends PluginSettingTab {
     card: HTMLElement,
     endpoint: HostEndpointConfig
   ): void {
-    const wudBox = card.createDiv();
-    wudBox.style.marginTop = "10px";
-    wudBox.style.padding = "10px 12px";
-    wudBox.style.borderRadius = "6px";
-    wudBox.style.background = "var(--background-secondary)";
+    const wudBox = card.createDiv({
+      cls: "docker-fleet-sub-box",
+    });
 
     new Setting(wudBox)
       .setName("Enable What's Up Docker (WUD) Enrichment")

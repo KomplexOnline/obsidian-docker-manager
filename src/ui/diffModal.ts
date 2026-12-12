@@ -12,7 +12,7 @@ interface DiffRow {
 export class YamlDiffModal extends Modal {
   private snapshots: YamlSnapshotEntry[] = [];
   private leftIndex = 1; // Older revision
-  private rightIndex = 0; // Newer revision (0 = Current Live YAML)
+  private rightIndex = 0; // Newer revision (-1 = Current Live YAML)
   private leftYaml = "";
   private rightYaml = "";
 
@@ -31,10 +31,7 @@ export class YamlDiffModal extends Modal {
     const { contentEl } = this;
     contentEl.empty();
     contentEl.addClass("docker-yaml-diff-modal");
-
-    // Widen modal for side-by-side YAML comparison
-    this.modalEl.style.width = "90vw";
-    this.modalEl.style.maxWidth = "1200px";
+    this.modalEl.addClass("docker-yaml-diff-modal-shell");
 
     this.snapshots = await this.historyStore.listSnapshots(
       this.targetFolder,
@@ -86,77 +83,65 @@ export class YamlDiffModal extends Modal {
     const { contentEl } = this;
     contentEl.empty();
 
-    const header = contentEl.createDiv();
-    header.style.display = "flex";
-    header.style.justifyContent = "space-between";
-    header.style.alignItems = "center";
-    header.style.marginBottom = "12px";
+    const header = contentEl.createDiv({ cls: "docker-yaml-diff-header" });
 
     header.createEl("h3", {
       text: `YAML Version History & Diff — ${this.stackName} (${this.host})`,
-    }).style.margin = "0";
-
-    const badge = header.createSpan({
-      text: `${this.snapshots.length} snapshot(s) saved`,
+      cls: "docker-yaml-diff-title",
     });
-    badge.style.fontSize = "0.85em";
-    badge.style.color = "var(--text-muted)";
+
+    header.createSpan({
+      text: `${this.snapshots.length} snapshot(s) saved`,
+      cls: "docker-yaml-diff-badge",
+    });
 
     // Controls bar: Left selector, Right selector, and Rollback Copy button
-    const controls = contentEl.createDiv();
-    controls.style.display = "flex";
-    controls.style.flexWrap = "wrap";
-    controls.style.gap = "12px";
-    controls.style.alignItems = "center";
-    controls.style.marginBottom = "12px";
-    controls.style.padding = "10px";
-    controls.style.borderRadius = "6px";
-    controls.style.backgroundColor = "var(--background-secondary)";
+    const controls = contentEl.createDiv({ cls: "docker-yaml-diff-controls" });
 
     // Left (Older) revision selector
-    const leftGroup = controls.createDiv();
-    leftGroup.style.display = "flex";
-    leftGroup.style.alignItems = "center";
-    leftGroup.style.gap = "6px";
+    const leftGroup = controls.createDiv({ cls: "docker-yaml-diff-group" });
     leftGroup.createEl("strong", { text: "Base (Older):" });
 
-    const leftSelect = leftGroup.createEl("select");
-    leftSelect.style.padding = "4px 8px";
+    const leftSelect = leftGroup.createEl("select", {
+      cls: "docker-yaml-diff-select",
+    });
     this.buildRevisionOptions(leftSelect, this.leftIndex);
-    leftSelect.addEventListener("change", async () => {
-      this.leftIndex = Number.parseInt(leftSelect.value, 10);
-      await this.loadSelectedContents();
-      this.render();
+    leftSelect.addEventListener("change", () => {
+      void (async () => {
+        this.leftIndex = Number.parseInt(leftSelect.value, 10);
+        await this.loadSelectedContents();
+        this.render();
+      })();
     });
 
     // Right (Newer) revision selector
-    const rightGroup = controls.createDiv();
-    rightGroup.style.display = "flex";
-    rightGroup.style.alignItems = "center";
-    rightGroup.style.gap = "6px";
+    const rightGroup = controls.createDiv({ cls: "docker-yaml-diff-group" });
     rightGroup.createEl("strong", { text: "Compare (Newer):" });
 
-    const rightSelect = rightGroup.createEl("select");
-    rightSelect.style.padding = "4px 8px";
+    const rightSelect = rightGroup.createEl("select", {
+      cls: "docker-yaml-diff-select",
+    });
     this.buildRevisionOptions(rightSelect, this.rightIndex);
-    rightSelect.addEventListener("change", async () => {
-      this.rightIndex = Number.parseInt(rightSelect.value, 10);
-      await this.loadSelectedContents();
-      this.render();
+    rightSelect.addEventListener("change", () => {
+      void (async () => {
+        this.rightIndex = Number.parseInt(rightSelect.value, 10);
+        await this.loadSelectedContents();
+        this.render();
+      })();
     });
 
     // One-click Rollback Copy button
     const copyBtn = controls.createEl("button", {
       text: "Copy Base YAML (Rollback)",
-      cls: "mod-cta",
+      cls: "mod-cta docker-yaml-diff-copy-btn",
     });
-    copyBtn.style.marginLeft = "auto";
-    copyBtn.style.cursor = "pointer";
-    copyBtn.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(this.leftYaml);
-      new Notice(
-        "Copied Base YAML to clipboard — paste into Dockhand or Portainer to roll back."
-      );
+    copyBtn.addEventListener("click", () => {
+      void (async () => {
+        await navigator.clipboard.writeText(this.leftYaml);
+        new Notice(
+          "Copied Base YAML to clipboard — paste into Dockhand or Portainer to roll back."
+        );
+      })();
     });
 
     // Compute diff rows
@@ -164,30 +149,22 @@ export class YamlDiffModal extends Modal {
     const hasChanges = diffRows.some((r) => r.type !== "equal");
 
     if (!hasChanges) {
-      const noDiffNotice = contentEl.createDiv();
-      noDiffNotice.style.padding = "8px 12px";
-      noDiffNotice.style.marginBottom = "10px";
-      noDiffNotice.style.borderRadius = "6px";
-      noDiffNotice.style.backgroundColor = "var(--background-secondary-alt)";
-      noDiffNotice.style.color = "var(--text-muted)";
+      const noDiffNotice = contentEl.createDiv({
+        cls: "docker-yaml-diff-empty",
+      });
       noDiffNotice.setText(
         "No line differences between the two selected revisions."
       );
     }
 
     // Side-by-side table container
-    const tableWrap = contentEl.createDiv();
-    tableWrap.style.maxHeight = "65vh";
-    tableWrap.style.overflowY = "auto";
-    tableWrap.style.border = "1px solid var(--background-modifier-border)";
-    tableWrap.style.borderRadius = "6px";
-    tableWrap.style.fontFamily = "var(--font-monospace)";
-    tableWrap.style.fontSize = "12px";
+    const tableWrap = contentEl.createDiv({
+      cls: "docker-yaml-diff-table-wrap",
+    });
 
-    const table = tableWrap.createEl("table");
-    table.style.width = "100%";
-    table.style.borderCollapse = "collapse";
-    table.style.tableLayout = "fixed";
+    const table = tableWrap.createEl("table", {
+      cls: "docker-yaml-diff-table",
+    });
 
     const tbody = table.createEl("tbody");
 
@@ -195,49 +172,46 @@ export class YamlDiffModal extends Modal {
       const tr = tbody.createEl("tr");
 
       // Left cell
-      const tdLeftNum = tr.createEl("td");
-      tdLeftNum.style.width = "36px";
-      tdLeftNum.style.textAlign = "right";
-      tdLeftNum.style.padding = "2px 6px";
-      tdLeftNum.style.userSelect = "none";
-      tdLeftNum.style.color = "var(--text-faint)";
-      tdLeftNum.style.borderRight = "1px solid var(--background-modifier-border)";
+      const tdLeftNum = tr.createEl("td", {
+        cls:
+          row.type === "removed"
+            ? "docker-yaml-diff-line-num docker-yaml-diff-removed"
+            : "docker-yaml-diff-line-num",
+      });
       tdLeftNum.setText(row.leftLineNum !== null ? String(row.leftLineNum) : "");
 
-      const tdLeft = tr.createEl("td");
-      tdLeft.style.padding = "2px 8px";
-      tdLeft.style.whiteSpace = "pre-wrap";
-      tdLeft.style.wordBreak = "break-word";
-      tdLeft.style.borderRight = "1px solid var(--background-modifier-border)";
+      const tdLeft = tr.createEl("td", {
+        cls:
+          row.type === "removed"
+            ? "docker-yaml-diff-cell docker-yaml-diff-cell-left docker-yaml-diff-removed"
+            : "docker-yaml-diff-cell docker-yaml-diff-cell-left",
+      });
 
       if (row.type === "removed") {
-        tdLeft.style.backgroundColor = "rgba(239, 68, 68, 0.18)";
-        tdLeftNum.style.backgroundColor = "rgba(239, 68, 68, 0.18)";
         tdLeft.setText(`- ${row.leftText}`);
       } else {
         tdLeft.setText(row.leftText ? `  ${row.leftText}` : "");
       }
 
       // Right cell
-      const tdRightNum = tr.createEl("td");
-      tdRightNum.style.width = "36px";
-      tdRightNum.style.textAlign = "right";
-      tdRightNum.style.padding = "2px 6px";
-      tdRightNum.style.userSelect = "none";
-      tdRightNum.style.color = "var(--text-faint)";
-      tdRightNum.style.borderRight = "1px solid var(--background-modifier-border)";
+      const tdRightNum = tr.createEl("td", {
+        cls:
+          row.type === "added"
+            ? "docker-yaml-diff-line-num docker-yaml-diff-added"
+            : "docker-yaml-diff-line-num",
+      });
       tdRightNum.setText(
         row.rightLineNum !== null ? String(row.rightLineNum) : ""
       );
 
-      const tdRight = tr.createEl("td");
-      tdRight.style.padding = "2px 8px";
-      tdRight.style.whiteSpace = "pre-wrap";
-      tdRight.style.wordBreak = "break-word";
+      const tdRight = tr.createEl("td", {
+        cls:
+          row.type === "added"
+            ? "docker-yaml-diff-cell docker-yaml-diff-added"
+            : "docker-yaml-diff-cell",
+      });
 
       if (row.type === "added") {
-        tdRight.style.backgroundColor = "rgba(34, 197, 94, 0.18)";
-        tdRightNum.style.backgroundColor = "rgba(34, 197, 94, 0.18)";
         tdRight.setText(`+ ${row.rightText}`);
       } else {
         tdRight.setText(row.rightText ? `  ${row.rightText}` : "");

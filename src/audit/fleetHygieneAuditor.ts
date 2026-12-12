@@ -111,12 +111,15 @@ export class FleetHygieneAuditor {
     // 3. Enrich stack frontmatter with hygiene flags so Bases views can query them
     for (const s of stacks) {
       const dupInfo = duplicateHostsByKey.get(`${s.host}::${s.stackName}`);
-      await this.app.fileManager.processFrontMatter(s.file, (fm) => {
-        fm.is_duplicate = Boolean(dupInfo);
-        fm.duplicate_hosts = dupInfo ? dupInfo.hosts : [];
-        fm.yaml_drifted = dupInfo ? dupInfo.drifted : false;
-        fm.is_orphan = s.isOrphan;
-      });
+      await this.app.fileManager.processFrontMatter(
+        s.file,
+        (fm: Record<string, unknown>) => {
+          fm.is_duplicate = Boolean(dupInfo);
+          fm.duplicate_hosts = dupInfo ? dupInfo.hosts : [];
+          fm.yaml_drifted = dupInfo ? dupInfo.drifted : false;
+          fm.is_orphan = s.isOrphan;
+        }
+      );
     }
 
     const reportPath = normalizePath(`${dashboardsRoot}/Fleet-Hygiene-Audit.md`);

@@ -374,8 +374,9 @@ export class DockhandCollector implements CollectorAdapter {
       "fileContent",
     ];
     for (const key of candidateKeys) {
-      if (typeof rec[key] === "string" && (rec[key] as string).trim().length > 0) {
-        return rec[key] as string;
+      const candidate = rec[key];
+      if (typeof candidate === "string" && candidate.trim().length > 0) {
+        return candidate;
       }
     }
     if (rec.data && typeof rec.data === "object") {
@@ -407,7 +408,7 @@ export class DockhandCollector implements CollectorAdapter {
         if (!text) continue;
 
         if (text.startsWith("{")) {
-          const parsed = JSON.parse(text);
+          const parsed: unknown = JSON.parse(text);
           const extracted = this.extractYamlFromObject(parsed);
           if (extracted) return extracted;
         } else if (text.includes("services:") || text.includes("image:")) {
@@ -433,9 +434,9 @@ export class DockhandCollector implements CollectorAdapter {
         const priv = obj.PrivatePort ?? obj.private ?? obj.containerPort ?? obj.ContainerPort;
         const proto = obj.Type ?? obj.protocol ?? "tcp";
         if (pub && priv) {
-          out.push(`${pub}:${priv}/${proto}`);
+          out.push(`${String(pub)}:${String(priv)}/${String(proto)}`);
         } else if (priv) {
-          out.push(`${priv}/${proto}`);
+          out.push(`${String(priv)}/${String(proto)}`);
         }
       }
     }
@@ -453,7 +454,7 @@ export class DockhandCollector implements CollectorAdapter {
         const src = obj.Source ?? obj.source ?? obj.hostPath;
         const dst = obj.Destination ?? obj.destination ?? obj.containerPath ?? obj.target;
         if (src && dst) {
-          out.push(`${src}:${dst}`);
+          out.push(`${String(src)}:${String(dst)}`);
         } else if (dst) {
           out.push(String(dst));
         }
@@ -493,7 +494,7 @@ export class DockhandCollector implements CollectorAdapter {
         const hostPath = obj.PathOnHost ?? obj.host ?? obj.source;
         const contPath = obj.PathInContainer ?? obj.container ?? obj.target;
         if (hostPath && contPath && hostPath !== contPath) {
-          out.push(`${hostPath}:${contPath}`);
+          out.push(`${String(hostPath)}:${String(contPath)}`);
         } else if (hostPath) {
           out.push(String(hostPath));
         }

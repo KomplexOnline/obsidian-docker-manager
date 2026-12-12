@@ -15,6 +15,21 @@ export interface LicenseCheckResult {
   offlineGraceUsed?: boolean;
 }
 
+interface PolarCustomerInfo {
+  email?: string;
+}
+
+interface PolarLicenseKeyPayload {
+  id?: string;
+  benefit_id?: string;
+  status?: string;
+  expires_at?: string | null;
+  customer?: PolarCustomerInfo;
+  license_key?: PolarLicenseKeyPayload;
+  detail?: unknown;
+  error?: unknown;
+}
+
 export class PolarLicenseManager {
   constructor(
     private app: App,
@@ -92,9 +107,10 @@ export class PolarLicenseManager {
         return this.validateLicense(key, true);
       }
 
+      const data = (activateRes.json ?? {}) as PolarLicenseKeyPayload;
+
       if (activateRes.status >= 200 && activateRes.status < 300) {
-        const data = activateRes.json || {};
-        const licenseObj = data.license_key || data;
+        const licenseObj: PolarLicenseKeyPayload = data.license_key ?? data;
 
         if (
           POLAR_PRO_BENEFIT_ID &&
@@ -117,11 +133,11 @@ export class PolarLicenseManager {
         const settings = this.getSettings();
         settings.proLicenseKey = key;
         settings.proLicenseActivated = true;
-        settings.proActivationId = String(data.id || "");
+        settings.proActivationId = String(data.id ?? "");
         settings.proLastValidatedAt = new Date().toISOString();
         settings.proLicenseExpiresAt = licenseObj.expires_at ?? null;
         settings.proCustomerEmail = String(
-          licenseObj.customer?.email || settings.proCustomerEmail || ""
+          licenseObj.customer?.email ?? settings.proCustomerEmail ?? ""
         );
         await this.saveSettings();
 
@@ -131,13 +147,16 @@ export class PolarLicenseManager {
         };
       }
 
+      const rawDetail = data.detail ?? data.error;
       const errDetail =
-        activateRes.json?.detail ||
-        activateRes.json?.error ||
-        `HTTP ${activateRes.status}`;
+        typeof rawDetail === "string"
+          ? rawDetail
+          : rawDetail !== undefined
+          ? JSON.stringify(rawDetail)
+          : `HTTP ${activateRes.status}`;
       return {
         valid: false,
-        message: `Activation failed: ${String(errDetail)}`,
+        message: `Activation failed: ${errDetail}`,
       };
     } catch (err) {
       return {
@@ -188,13 +207,13 @@ export class PolarLicenseManager {
       });
 
       if (res.status >= 200 && res.status < 300) {
-        const data = res.json || {};
+        const data = (res.json ?? {}) as PolarLicenseKeyPayload;
         if (data.status !== "granted") {
           settings.proLicenseActivated = false;
           await this.saveSettings();
           return {
             valid: false,
-            message: `License is no longer active (status: ${String(data.status)}).`,
+            message: `License is no longer active (status: ${String(data.status ?? "unknown")}).`,
           };
         }
 

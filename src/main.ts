@@ -154,8 +154,8 @@ export default class DockerFleetPlugin extends Plugin {
   }
 
   async loadSettings(): Promise<void> {
-    const loaded = await this.loadData();
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded);
+    const loaded = (await this.loadData()) as Partial<PluginSettings> | null;
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, loaded ?? {});
   }
 
   async saveSettings(): Promise<void> {
@@ -189,7 +189,7 @@ export default class DockerFleetPlugin extends Plugin {
   public async auditFleetHygieneCommand(): Promise<void> {
     if (!this.licenseManager.isProActive()) {
       new Notice(
-        "Duplicate Stack, Drift & Orphan Auditing is a Pro feature. Activate your Polar.sh license in Settings → Docker Fleet & Config Manager."
+        "Duplicate Stack, Drift & Orphan Auditing is a Pro feature. Activate your Polar.sh license in Settings → Odin Docker View."
       );
       return;
     }
@@ -210,7 +210,7 @@ export default class DockerFleetPlugin extends Plugin {
   public async auditHostStorageCommand(): Promise<void> {
     if (!this.licenseManager.isProActive()) {
       new Notice(
-        "Host Storage & Disk Bloat Auditing is a Pro feature. Activate your Polar.sh license in Settings → Docker Fleet & Config Manager."
+        "Host Storage & Disk Bloat Auditing is a Pro feature. Activate your Polar.sh license in Settings → Odin Docker View."
       );
       return;
     }
@@ -247,7 +247,7 @@ export default class DockerFleetPlugin extends Plugin {
   public async generateTopologyCommand(): Promise<void> {
     if (!this.licenseManager.isProActive()) {
       new Notice(
-        "Fleet Network & Service Topology is a Pro feature. Activate your Polar.sh license in Settings → Docker Fleet & Config Manager."
+        "Fleet Network & Service Topology is a Pro feature. Activate your Polar.sh license in Settings → Odin Docker View."
       );
       return;
     }
@@ -322,7 +322,7 @@ export default class DockerFleetPlugin extends Plugin {
     if (enabledEndpoints.length === 0) {
       if (showNotices) {
         new Notice(
-          "No enabled Docker endpoints configured. Add one in Settings → Docker Fleet & Config Manager."
+          "No enabled Docker endpoints configured. Add one in Settings → Odin Docker View."
         );
       }
       return;
@@ -370,7 +370,7 @@ export default class DockerFleetPlugin extends Plugin {
         } catch (err) {
           failedHosts++;
           console.error(
-            `[Docker Fleet Manager] Failed syncing host "${endpoint.name}":`,
+            `[Odin Docker View] Failed syncing host "${endpoint.name}":`,
             err
           );
         }

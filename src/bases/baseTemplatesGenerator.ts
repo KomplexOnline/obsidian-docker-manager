@@ -121,9 +121,9 @@ export class BaseTemplatesGenerator {
         }
       }
 
-      // Remove empty legacy host folder
+      // Trash empty legacy host folder respecting user's deletion preference
       if (child.children.length === 0) {
-        await this.app.vault.delete(child);
+        await this.app.fileManager.trashFile(child);
       }
     }
 

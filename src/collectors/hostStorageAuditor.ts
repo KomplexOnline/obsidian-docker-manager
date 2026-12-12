@@ -6,6 +6,20 @@ import {
   parseEnvironmentHostMap,
 } from "../types";
 
+interface DockerDfPayload {
+  Images?: Array<Record<string, unknown>>;
+  Containers?: Array<Record<string, unknown>>;
+  Volumes?: Array<Record<string, unknown>>;
+  BuildCache?: Array<Record<string, unknown>>;
+}
+
+interface PortainerEndpointItem {
+  Id?: string | number;
+  id?: string | number;
+  Name?: string;
+  name?: string;
+}
+
 export class HostStorageAuditor {
   constructor(private app: App) {}
 
@@ -117,7 +131,9 @@ export class HostStorageAuditor {
             method: "GET",
             headers,
           });
-          const list = Array.isArray(res.json) ? res.json : [];
+          const list = Array.isArray(res.json)
+            ? (res.json as PortainerEndpointItem[])
+            : [];
           for (const item of list) {
             const id = String(item.Id ?? item.id ?? "");
             const name = String(item.Name ?? item.name ?? ep.name);
@@ -211,7 +227,7 @@ export class HostStorageAuditor {
         method: "GET",
         headers,
       });
-      const df = dfRes.json || {};
+      const df = (dfRes.json ?? {}) as DockerDfPayload;
 
       let info: Record<string, unknown> = {};
       try {
@@ -220,7 +236,7 @@ export class HostStorageAuditor {
           method: "GET",
           headers,
         });
-        info = infoRes.json || {};
+        info = (infoRes.json ?? {}) as Record<string, unknown>;
       } catch {
         // `/info` is optional if socket proxy only enables `/system/df`
       }

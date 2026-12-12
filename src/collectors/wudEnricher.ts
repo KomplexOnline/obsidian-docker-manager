@@ -38,7 +38,7 @@ export class WudEnricher {
       const containers = await this.fetchWudContainers(wudUrl, wudToken);
       return Array.isArray(containers);
     } catch (err) {
-      console.error("[Docker Fleet Manager] WUD connection test failed:", err);
+      console.error("[Odin Docker View] WUD connection test failed:", err);
       return false;
     }
   }
@@ -59,7 +59,7 @@ export class WudEnricher {
       );
     } catch (err) {
       console.warn(
-        `[Docker Fleet Manager] WUD enrichment skipped for "${endpoint.name}" (unreachable):`,
+        `[Odin Docker View] WUD enrichment skipped for "${endpoint.name}" (unreachable):`,
         err
       );
       return stacks;
@@ -177,6 +177,6 @@ export class WudEnricher {
     };
 
     const res = await requestUrl(req);
-    return res.json as WudContainerRaw[];
+    return (Array.isArray(res.json) ? res.json : []) as WudContainerRaw[];
   }
 }

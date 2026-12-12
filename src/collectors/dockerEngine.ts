@@ -337,7 +337,7 @@ export class DockerEngineCollector implements CollectorAdapter {
         (res) => {
           let raw = "";
           res.setEncoding("utf8");
-          res.on("data", (chunk) => {
+          res.on("data", (chunk: string) => {
             raw += chunk;
           });
           res.on("end", () => {
@@ -348,15 +348,18 @@ export class DockerEngineCollector implements CollectorAdapter {
               return;
             }
             try {
-              resolve(JSON.parse(raw) as T);
+              const parsed: unknown = JSON.parse(raw);
+              resolve(parsed as T);
             } catch (err) {
-              reject(err);
+              reject(err instanceof Error ? err : new Error(String(err)));
             }
           });
         }
       );
 
-      req.on("error", (err) => reject(err));
+      req.on("error", (err: Error) => {
+        reject(err instanceof Error ? err : new Error(String(err)));
+      });
       req.end();
     });
   }

@@ -299,8 +299,7 @@ export class DockerCardStyler {
     }
 
     if (!toolbar) {
-      toolbar = document.createElement("div");
-      toolbar.className = "dfm-filter-toolbar";
+      toolbar = createDiv({ cls: "dfm-filter-toolbar" });
       parentWrapper.insertBefore(toolbar, cardsContainer);
     }
 
@@ -428,9 +427,9 @@ export class DockerCardStyler {
       return numA - numB;
     });
 
-    const panel = existingPanel || document.createElement("div");
+    const panel =
+      existingPanel || createDiv({ cls: "dfm-ports-summary-card" });
     if (!existingPanel) {
-      panel.className = "dfm-ports-summary-card";
       parentWrapper.insertBefore(panel, cardsContainer);
     }
 
@@ -454,12 +453,10 @@ export class DockerCardStyler {
     });
 
     if (portEntries.length === 0) {
-      const emptyMsg = panel.createSpan({
+      panel.createSpan({
         text: "No published host ports detected on this server.",
         cls: "dfm-ports-empty",
       });
-      emptyMsg.style.fontSize = "0.84em";
-      emptyMsg.style.color = "var(--text-muted)";
       return;
     }
 
@@ -504,9 +501,8 @@ export class DockerCardStyler {
 
     cardsContainer.classList.add("dfm-hidden-by-filter");
 
-    const grid = existingGrid || document.createElement("div");
+    const grid = existingGrid || createDiv({ cls: "dfm-filtered-grid" });
     if (!existingGrid) {
-      grid.className = "dfm-filtered-grid";
       parentWrapper.insertBefore(grid, cardsContainer);
     }
 

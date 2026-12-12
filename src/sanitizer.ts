@@ -56,12 +56,13 @@ export class YamlSanitizer {
       sanitizedYaml = this.redactRawYamlPreservingComments(input);
     } else {
       const redactedObj = this.redactObject(input);
-      sanitizedYaml = yaml.dump(redactedObj, {
+      const dumped: string = yaml.dump(redactedObj, {
         indent: 2,
         lineWidth: 120,
         noRefs: true,
         sortKeys: false,
-      }).trim();
+      });
+      sanitizedYaml = dumped.trim();
     }
 
     const yamlHash = this.computeSha256(sanitizedYaml);

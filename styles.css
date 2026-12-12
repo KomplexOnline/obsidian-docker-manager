@@ -1,51 +1,51 @@
 /* ==========================================================================
-   Docker Fleet & Config Manager — Obsidian Bases Card & RAG Visual Styling
+   Odin Docker View — Obsidian Bases Card & RAG Visual Styling
    ========================================================================== */
 
 /* Base card polish — NEVER override `transform` in unfiltered state because Bases uses translate3d */
-.bases-cards-item.dfm-card {
-  border-radius: 10px !important;
-  border: 1px solid var(--background-modifier-border) !important;
-  border-top-width: 4px !important;
-  background-color: var(--background-primary) !important;
+.workspace-leaf-content[data-type="bases"] .bases-cards-container .bases-cards-item.dfm-card {
+  border-radius: 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-top-width: 4px;
+  background-color: var(--background-primary);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
   transition: box-shadow 0.14s ease, border-color 0.14s ease;
   overflow: hidden;
 }
 
-.bases-cards-item.dfm-card:hover {
+.workspace-leaf-content[data-type="bases"] .bases-cards-container .bases-cards-item.dfm-card:hover {
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
 }
 
 /* RAG Status Top Border & Subtle Card Tint (shared between Bases cards & custom filtered cards) */
-.bases-cards-item.dfm-card[data-dfm-rag="red"],
-.dfm-custom-card[data-dfm-rag="red"] {
-  border-top-color: #ef4444 !important;
+.workspace-leaf-content[data-type="bases"] .bases-cards-container .bases-cards-item.dfm-card[data-dfm-rag="red"],
+.dfm-filtered-grid .dfm-custom-card[data-dfm-rag="red"] {
+  border-top-color: #ef4444;
   background: linear-gradient(
     180deg,
     rgba(239, 68, 68, 0.08) 0%,
     var(--background-primary) 36%
-  ) !important;
+  );
 }
 
-.bases-cards-item.dfm-card[data-dfm-rag="amber"],
-.dfm-custom-card[data-dfm-rag="amber"] {
-  border-top-color: #f59e0b !important;
+.workspace-leaf-content[data-type="bases"] .bases-cards-container .bases-cards-item.dfm-card[data-dfm-rag="amber"],
+.dfm-filtered-grid .dfm-custom-card[data-dfm-rag="amber"] {
+  border-top-color: #f59e0b;
   background: linear-gradient(
     180deg,
     rgba(245, 158, 11, 0.08) 0%,
     var(--background-primary) 36%
-  ) !important;
+  );
 }
 
-.bases-cards-item.dfm-card[data-dfm-rag="green"],
-.dfm-custom-card[data-dfm-rag="green"] {
-  border-top-color: #10b981 !important;
+.workspace-leaf-content[data-type="bases"] .bases-cards-container .bases-cards-item.dfm-card[data-dfm-rag="green"],
+.dfm-filtered-grid .dfm-custom-card[data-dfm-rag="green"] {
+  border-top-color: #10b981;
   background: linear-gradient(
     180deg,
     rgba(16, 185, 129, 0.05) 0%,
     var(--background-primary) 30%
-  ) !important;
+  );
 }
 
 /* Card Title Header */
@@ -259,47 +259,48 @@
   margin-right: 2px;
 }
 
-.dfm-filter-btn {
-  padding: 3px 10px !important;
-  height: auto !important;
-  border-radius: 999px !important;
-  font-size: 0.78em !important;
-  font-weight: 600 !important;
+.dfm-filter-toolbar .dfm-filter-group button.dfm-filter-btn {
+  padding: 3px 10px;
+  height: auto;
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 600;
   cursor: pointer;
-  border: 1px solid var(--background-modifier-border) !important;
-  background-color: var(--background-primary) !important;
-  color: var(--text-muted) !important;
+  border: 1px solid var(--background-modifier-border);
+  background-color: var(--background-primary);
+  color: var(--text-muted);
+  box-shadow: none;
   transition: all 0.12s ease;
 }
 
-.dfm-filter-btn:hover {
-  border-color: var(--interactive-accent) !important;
-  color: var(--text-normal) !important;
+.dfm-filter-toolbar .dfm-filter-group button.dfm-filter-btn:hover {
+  border-color: var(--interactive-accent);
+  color: var(--text-normal);
 }
 
-.dfm-filter-btn.is-active {
-  background-color: var(--interactive-accent) !important;
-  border-color: var(--interactive-accent) !important;
-  color: var(--text-on-accent) !important;
+.dfm-filter-toolbar .dfm-filter-group button.dfm-filter-btn.is-active {
+  background-color: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+  color: var(--text-on-accent);
 }
 
 /* RAG-tinted active filter pills */
-.dfm-filter-btn.dfm-filter-rag-red.is-active {
-  background-color: #dc2626 !important;
-  border-color: #dc2626 !important;
-  color: #ffffff !important;
+.dfm-filter-toolbar .dfm-filter-group button.dfm-filter-btn.dfm-filter-rag-red.is-active {
+  background-color: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
 }
 
-.dfm-filter-btn.dfm-filter-rag-amber.is-active {
-  background-color: #d97706 !important;
-  border-color: #d97706 !important;
-  color: #ffffff !important;
+.dfm-filter-toolbar .dfm-filter-group button.dfm-filter-btn.dfm-filter-rag-amber.is-active {
+  background-color: #d97706;
+  border-color: #d97706;
+  color: #ffffff;
 }
 
-.dfm-filter-btn.dfm-filter-rag-green.is-active {
-  background-color: #059669 !important;
-  border-color: #059669 !important;
-  color: #ffffff !important;
+.dfm-filter-toolbar .dfm-filter-group button.dfm-filter-btn.dfm-filter-rag-green.is-active {
+  background-color: #059669;
+  border-color: #059669;
+  color: #ffffff;
 }
 
 .dfm-filter-actions {
@@ -315,11 +316,11 @@
   color: var(--text-muted);
 }
 
-.dfm-filter-reset-btn {
-  padding: 2px 9px !important;
-  height: auto !important;
-  font-size: 0.78em !important;
-  border-radius: 6px !important;
+.dfm-filter-toolbar .dfm-filter-actions button.dfm-filter-reset-btn {
+  padding: 2px 9px;
+  height: auto;
+  font-size: 0.78em;
+  border-radius: 6px;
   cursor: pointer;
 }
 
@@ -378,13 +379,13 @@
 }
 
 /* Hide Bases' virtual-scroll container cleanly when our filtered grid is active */
-.bases-cards-container.dfm-hidden-by-filter {
-  display: none !important;
+.workspace-leaf-content[data-type="bases"] .bases-cards-container.dfm-hidden-by-filter {
+  display: none;
 }
 
-.bases-view:has(> .dfm-filtered-grid) {
-  overflow-y: auto !important;
-  height: 100% !important;
+.workspace-leaf-content[data-type="bases"] .bases-view {
+  overflow-y: auto;
+  height: 100%;
 }
 
 /* Isolated `.dfm-custom-*` card classes (immune to Bases' native `.bases-cards-*` absolute CSS) */
@@ -473,4 +474,199 @@
   border-radius: 10px;
   border: 1px dashed var(--background-modifier-border);
   color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Settings Layout
+   ========================================================================== */
+
+.docker-fleet-license-box {
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+}
+
+.docker-fleet-license-box.is-pro {
+  border-color: var(--color-green);
+}
+
+.docker-fleet-cap-notice {
+  margin-bottom: 12px;
+  font-size: 0.9em;
+  color: var(--text-muted);
+}
+
+.docker-fleet-endpoint-card {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.docker-fleet-sub-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--background-secondary);
+}
+
+/* ==========================================================================
+   Card Styler Empty State
+   ========================================================================== */
+
+.dfm-ports-empty {
+  font-size: 0.84em;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   YAML Diff Modal
+   ========================================================================== */
+
+.modal.docker-yaml-diff-modal-shell {
+  width: 90vw;
+  max-width: 1200px;
+}
+
+.docker-yaml-diff-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.docker-yaml-diff-title {
+  margin: 0;
+}
+
+.docker-yaml-diff-badge {
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
+.docker-yaml-diff-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 10px;
+  border-radius: 6px;
+  background-color: var(--background-secondary);
+}
+
+.docker-yaml-diff-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.docker-yaml-diff-select {
+  padding: 4px 8px;
+}
+
+.docker-yaml-diff-copy-btn {
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.docker-yaml-diff-empty {
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  background-color: var(--background-secondary-alt);
+  color: var(--text-muted);
+}
+
+.docker-yaml-diff-table-wrap {
+  max-height: 65vh;
+  overflow-y: auto;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  font-family: var(--font-monospace);
+  font-size: 12px;
+}
+
+.docker-yaml-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.docker-yaml-diff-line-num {
+  width: 36px;
+  text-align: right;
+  padding: 2px 6px;
+  user-select: none;
+  color: var(--text-faint);
+  border-right: 1px solid var(--background-modifier-border);
+}
+
+.docker-yaml-diff-cell {
+  padding: 2px 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.docker-yaml-diff-cell-left {
+  border-right: 1px solid var(--background-modifier-border);
+}
+
+.docker-yaml-diff-removed {
+  background-color: rgba(239, 68, 68, 0.18);
+}
+
+.docker-yaml-diff-added {
+  background-color: rgba(34, 197, 94, 0.18);
+}
+
+/* ==========================================================================
+   Read-Only YAML Block
+   ========================================================================== */
+
+.docker-readonly-wrapper {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 12px 0;
+  background-color: var(--background-secondary);
+}
+
+.docker-readonly-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background-color: var(--background-secondary-alt);
+  font-size: 0.85em;
+}
+
+.docker-readonly-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.docker-readonly-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.docker-readonly-history-btn,
+.docker-readonly-copy-btn {
+  cursor: pointer;
+  font-size: 0.85em;
+  padding: 3px 10px;
+}
+
+.docker-readonly-pre {
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  user-select: text;
 }
