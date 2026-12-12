@@ -24,10 +24,6 @@ export class DockerFleetSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
 
-    new Setting(containerEl)
-      .setName("License & General")
-      .setHeading();
-
     const isPro = this.plugin.licenseManager.isProActive();
 
     // --- Pro License & Polar.sh Activation Card ---
