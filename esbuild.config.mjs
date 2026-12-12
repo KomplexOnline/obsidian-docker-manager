@@ -1,8 +1,12 @@
 import esbuild from "esbuild";
 import process from "process";
-import builtins from "builtin-modules";
+import { builtinModules } from "node:module";
 
 const prod = process.argv[2] === "production";
+
+const nodeExternals = builtinModules.flatMap((mod) =>
+  mod.startsWith("node:") ? [mod] : [mod, `node:${mod}`]
+);
 
 const context = await esbuild.context({
   entryPoints: ["src/main.ts"],
@@ -21,7 +25,7 @@ const context = await esbuild.context({
     "@lezer/common",
     "@lezer/highlight",
     "@lezer/lr",
-    ...builtins,
+    ...nodeExternals,
   ],
   format: "cjs",
   target: "es2022",

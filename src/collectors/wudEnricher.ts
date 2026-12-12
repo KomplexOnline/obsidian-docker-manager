@@ -177,6 +177,7 @@ export class WudEnricher {
     };
 
     const res = await requestUrl(req);
-    return (Array.isArray(res.json) ? res.json : []) as WudContainerRaw[];
+    const payload: unknown = res.json;
+    return Array.isArray(payload) ? (payload as WudContainerRaw[]) : [];
   }
 }

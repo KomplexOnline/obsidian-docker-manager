@@ -1,5 +1,5 @@
 import * as crypto from "crypto";
-import * as yaml from "js-yaml";
+import { stringifyYaml } from "obsidian";
 
 const DEFAULT_SENSITIVE_KEY_PATTERNS = [
   /password/i,
@@ -56,13 +56,7 @@ export class YamlSanitizer {
       sanitizedYaml = this.redactRawYamlPreservingComments(input);
     } else {
       const redactedObj = this.redactObject(input);
-      const dumped: string = yaml.dump(redactedObj, {
-        indent: 2,
-        lineWidth: 120,
-        noRefs: true,
-        sortKeys: false,
-      });
-      sanitizedYaml = dumped.trim();
+      sanitizedYaml = stringifyYaml(redactedObj).trim();
     }
 
     const yamlHash = this.computeSha256(sanitizedYaml);

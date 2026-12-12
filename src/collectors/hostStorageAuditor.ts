@@ -46,7 +46,6 @@ export class HostStorageAuditor {
       for (const rep of endpointReports) {
         const key = rep.host.trim().toLowerCase();
         const existing = reportsByHost.get(key);
-        // Prefer richer / reachable report if multiple managers touch the same host
         if (!existing || (!existing.reachable && rep.reachable) || rep.totalDiskGb > existing.totalDiskGb) {
           reportsByHost.set(key, rep);
         }
@@ -96,7 +95,6 @@ export class HostStorageAuditor {
 
     if (ep.manager === "standalone") {
       if (ep.transport !== "http") {
-        // Non-HTTP sockets (unix/pipe/ssh) require Node transport; return placeholder if unreachable via HTTP
         return [this.buildUnreachableReport(ep.name, ep, nowIso)];
       }
       const report = await this.fetchDockerEngineDf(
@@ -113,12 +111,8 @@ export class HostStorageAuditor {
 
     if (ep.manager === "portainer") {
       const headers = this.buildAuthHeaders(ep);
-      const envMap = parseEnvironmentHostMap(
-        ep.environmentHostMap || ep.dockhandEnvIds,
-        ep.name
-      );
+      const envMap = parseEnvironmentHostMap(ep.environmentHostMap, ep.name);
 
-      // Discover Portainer endpoints if none explicitly mapped
       const targets: Array<{ envId: string; hostName: string }> = [];
       if (envMap.size > 0) {
         for (const [envId, hostName] of envMap.entries()) {
@@ -162,10 +156,7 @@ export class HostStorageAuditor {
 
     if (ep.manager === "dockhand") {
       const headers = this.buildAuthHeaders(ep);
-      const envMap = parseEnvironmentHostMap(
-        ep.environmentHostMap || ep.dockhandEnvIds,
-        ep.name
-      );
+      const envMap = parseEnvironmentHostMap(ep.environmentHostMap, ep.name);
 
       const targets: Array<{ envId: string; hostName: string }> = [];
       if (envMap.size > 0) {
@@ -178,7 +169,6 @@ export class HostStorageAuditor {
 
       const results: HostStorageReport[] = [];
       for (const t of targets) {
-        // Dockhand exposes Docker Engine proxy under `/api/environments/{id}/docker/system/df` or `/api/docker/system/df?environmentId=...`
         const primaryDfUrl = `${baseUrl}/api/environments/${encodeURIComponent(t.envId)}/docker/system/df`;
         const primaryInfoUrl = `${baseUrl}/api/environments/${encodeURIComponent(t.envId)}/docker/info`;
 
@@ -254,7 +244,6 @@ export class HostStorageAuditor {
         ? df.BuildCache
         : [];
 
-      // Images accounting
       let imagesTotalBytes = 0;
       let imagesReclaimableBytes = 0;
       let unusedImagesCount = 0;
@@ -270,7 +259,6 @@ export class HostStorageAuditor {
         }
       }
 
-      // Containers writable layer accounting
       let containersTotalBytes = 0;
       let containersReclaimableBytes = 0;
       for (const c of containers) {
@@ -282,7 +270,6 @@ export class HostStorageAuditor {
         }
       }
 
-      // Volumes accounting
       let volumesTotalBytes = 0;
       let volumesReclaimableBytes = 0;
       for (const v of volumes) {
@@ -297,7 +284,6 @@ export class HostStorageAuditor {
         }
       }
 
-      // Build cache accounting
       let buildCacheTotalBytes = 0;
       let buildCacheReclaimableBytes = 0;
       for (const bc of buildCache) {

@@ -23,8 +23,6 @@ export interface HostEndpointConfig {
   sessionCookie?: string;
   discoveredEnvironments?: DiscoveredEnvironment[];
   environmentHostMap?: string;
-  /** @deprecated Migrated automatically to environmentHostMap */
-  dockhandEnvIds?: string;
   wudEnabled?: boolean;
   wudUrl?: string;
   wudToken?: string;

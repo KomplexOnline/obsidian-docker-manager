@@ -84,7 +84,7 @@ export class DockhandCollector implements CollectorAdapter {
 
   public async testConnection(config: HostEndpointConfig): Promise<boolean> {
     const baseUrl = this.normalizeBaseUrl(config.url);
-    const rawMap = config.environmentHostMap ?? config.dockhandEnvIds ?? "1";
+    const rawMap = config.environmentHostMap ?? "1";
     const envMap = parseEnvironmentHostMap(rawMap, config.name);
     const firstEnv = Array.from(envMap.keys())[0] ?? "1";
 
@@ -104,7 +104,7 @@ export class DockhandCollector implements CollectorAdapter {
   ): Promise<DiscoveredEnvironment[]> {
     const baseUrl = this.normalizeBaseUrl(config.url);
     const existingMap = parseEnvironmentHostMap(
-      config.environmentHostMap ?? config.dockhandEnvIds,
+      config.environmentHostMap,
       config.name
     );
 
@@ -122,7 +122,6 @@ export class DockhandCollector implements CollectorAdapter {
         return envs.map((e) => {
           const idStr = String(e.id);
           const mappedHost = existingMap.get(idStr);
-          // Default to enabling env 1 (local host) and disabling remote Hawser agents unless already mapped
           const isEnabled =
             existingMap.size > 0 ? existingMap.has(idStr) : idStr === "1";
 
@@ -158,7 +157,7 @@ export class DockhandCollector implements CollectorAdapter {
     const nowIso = new Date().toISOString();
     const hubIp = this.extractHostIp(baseUrl);
 
-    const rawMap = config.environmentHostMap ?? config.dockhandEnvIds ?? "1";
+    const rawMap = config.environmentHostMap ?? "1";
     const envHostMap = parseEnvironmentHostMap(rawMap, config.name);
     const envTargets = await this.resolveEnvironmentTargets(
       baseUrl,

@@ -314,7 +314,8 @@ export class DockerEngineCollector implements CollectorAdapter {
       headers,
       throw: true,
     });
-    return response.json as T;
+    const payload: unknown = response.json;
+    return payload as T;
   }
 
   private socketGet<T = unknown>(socketPath: string, apiPath: string): Promise<T> {
@@ -324,40 +325,41 @@ export class DockerEngineCollector implements CollectorAdapter {
         : socketPath;
 
     return new Promise<T>((resolve, reject) => {
-      const req = http.request(
-        {
-          socketPath: normalizedSocket,
-          path: apiPath,
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-            Host: "docker",
-          },
+      const options: http.RequestOptions = {
+        socketPath: normalizedSocket,
+        path: apiPath,
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Host: "docker",
         },
-        (res) => {
+      };
+
+      const req: http.ClientRequest = http.request(
+        options,
+        (res: http.IncomingMessage) => {
           let raw = "";
           res.setEncoding("utf8");
           res.on("data", (chunk: string) => {
             raw += chunk;
           });
           res.on("end", () => {
-            if (res.statusCode && res.statusCode >= 400) {
-              reject(
-                new Error(`Docker socket HTTP ${res.statusCode}: ${raw}`)
-              );
+            const statusCode = res.statusCode ?? 0;
+            if (statusCode >= 400) {
+              reject(new Error(`Docker socket HTTP ${statusCode}: ${raw}`));
               return;
             }
             try {
               const parsed: unknown = JSON.parse(raw);
               resolve(parsed as T);
-            } catch (err) {
+            } catch (err: unknown) {
               reject(err instanceof Error ? err : new Error(String(err)));
             }
           });
         }
       );
 
-      req.on("error", (err: Error) => {
+      req.on("error", (err: unknown) => {
         reject(err instanceof Error ? err : new Error(String(err)));
       });
       req.end();
