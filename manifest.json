@@ -1,0 +1,11 @@
+{
+  "id": "obsidian-docker-manager",
+  "name": "Docker Fleet & Config Manager",
+  "version": "0.1.0",
+  "minAppVersion": "1.9.0",
+  "description": "Read-only Docker Compose sync, secret redaction, Bases dashboards, and fleet observability for Dockhand, Portainer, and Docker Engine.",
+  "author": "Komplex Online LLC",
+  "authorUrl": "https://github.com/KomplexOnline/obsidian-docker-manager",
+  "fundingUrl": "https://buy.polar.sh/polar_cl_BF8GRrRhYaIo99yCW0S7MXUWimxTtnQpBCMcu3SBy6i",
+  "isDesktopOnly": true
+}
