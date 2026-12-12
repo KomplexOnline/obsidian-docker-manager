@@ -1,6 +1,6 @@
 {
   "id": "docker-fleet-manager",
-  "name": "Docker Fleet & Config Manager",
+  "name": "Odin Docker View",
   "version": "0.1.0",
   "minAppVersion": "1.9.0",
   "description": "Read-only Docker Compose sync, secret redaction, Bases dashboards, and fleet observability for Dockhand, Portainer, and Docker Engine.",
