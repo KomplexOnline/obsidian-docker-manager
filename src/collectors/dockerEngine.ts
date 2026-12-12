@@ -1,4 +1,8 @@
-import * as http from "http";
+import {
+  request as httpRequest,
+  type IncomingMessage,
+  type RequestOptions,
+} from "http";
 import { requestUrl } from "obsidian";
 import { YamlSanitizer } from "../sanitizer";
 import {
@@ -77,7 +81,7 @@ export class DockerEngineCollector implements CollectorAdapter {
 
   public async testConnection(config: HostEndpointConfig): Promise<boolean> {
     try {
-      const info = await this.dockerGet<{ ID?: string }>(config, "/info");
+      const info = await this.dockerGet(config, "/info");
       return Boolean(info && typeof info === "object");
     } catch {
       return false;
@@ -91,18 +95,16 @@ export class DockerEngineCollector implements CollectorAdapter {
     const hostIp =
       config.transport === "http" ? this.extractHostIp(config.url) : "127.0.0.1";
 
-    const containers = await this.dockerGet<DockerContainerListItem[]>(
-      config,
-      "/containers/json?all=1"
-    );
-
-    if (!Array.isArray(containers)) {
+    const rawContainers = await this.dockerGet(config, "/containers/json?all=1");
+    if (!Array.isArray(rawContainers)) {
       return [];
     }
+    const containers = rawContainers as DockerContainerListItem[];
 
     let hostDiskMb = 0;
     try {
-      const df = await this.dockerGet<DockerSystemDf>(config, "/system/df");
+      const rawDf = await this.dockerGet(config, "/system/df");
+      const df = (rawDf && typeof rawDf === "object" ? rawDf : {}) as DockerSystemDf;
       const imgBytes = (df.Images || []).reduce(
         (sum, i) => sum + (i.Size || 0),
         0
@@ -114,12 +116,15 @@ export class DockerEngineCollector implements CollectorAdapter {
 
     const inspectedList: DockerContainerInspect[] = [];
     for (const item of containers) {
+      if (!item || typeof item.Id !== "string") continue;
       try {
-        const detail = await this.dockerGet<DockerContainerInspect>(
+        const rawDetail = await this.dockerGet(
           config,
           `/containers/${encodeURIComponent(item.Id)}/json`
         );
-        inspectedList.push(detail);
+        if (rawDetail && typeof rawDetail === "object") {
+          inspectedList.push(rawDetail as DockerContainerInspect);
+        }
       } catch {
         // Skip container if transient removal occurred mid-poll
       }
@@ -291,15 +296,15 @@ export class DockerEngineCollector implements CollectorAdapter {
     return results;
   }
 
-  private async dockerGet<T = unknown>(
+  private async dockerGet(
     config: HostEndpointConfig,
     apiPath: string
-  ): Promise<T> {
+  ): Promise<unknown> {
     if (
       config.transport === "windows-pipe" ||
       config.transport === "unix-socket"
     ) {
-      return this.socketGet<T>(config.url, apiPath);
+      return this.socketGet(config.url, apiPath);
     }
 
     const baseUrl = config.url.trim().replace(/\/+$/, "");
@@ -314,19 +319,18 @@ export class DockerEngineCollector implements CollectorAdapter {
       headers,
       throw: true,
     });
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Obsidian RequestUrlResponse.json is typed as any
-    const payload: unknown = response.json;
-    return payload as T;
+    const parsed: unknown = JSON.parse(response.text);
+    return parsed;
   }
 
-  private socketGet<T = unknown>(socketPath: string, apiPath: string): Promise<T> {
+  private socketGet(socketPath: string, apiPath: string): Promise<unknown> {
     const normalizedSocket =
       process.platform === "win32"
         ? socketPath.replace(/\//g, "\\")
         : socketPath;
 
-    return new Promise<T>((resolve, reject) => {
-      const options: http.RequestOptions = {
+    return new Promise<unknown>((resolve, reject) => {
+      const options: RequestOptions = {
         socketPath: normalizedSocket,
         path: apiPath,
         method: "GET",
@@ -336,33 +340,31 @@ export class DockerEngineCollector implements CollectorAdapter {
         },
       };
 
-      /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access -- Node http types resolve as any in strict lint environment */
-      const req = http.request(options, (res) => {
+      const req = httpRequest(options, (res: IncomingMessage) => {
         let raw = "";
         res.setEncoding("utf8");
         res.on("data", (chunk: string) => {
           raw += chunk;
         });
         res.on("end", () => {
-          const statusCode = Number(res.statusCode ?? 0);
+          const statusCode = res.statusCode ?? 0;
           if (statusCode >= 400) {
             reject(new Error(`Docker socket HTTP ${statusCode}: ${raw}`));
             return;
           }
           try {
             const parsed: unknown = JSON.parse(raw);
-            resolve(parsed as T);
+            resolve(parsed);
           } catch (err: unknown) {
             reject(err instanceof Error ? err : new Error(String(err)));
           }
         });
       });
 
-      req.on("error", (err: unknown) => {
+      req.on("error", (err: Error) => {
         reject(err instanceof Error ? err : new Error(String(err)));
       });
       req.end();
-      /* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access -- End Node http suppression */
     });
   }
 

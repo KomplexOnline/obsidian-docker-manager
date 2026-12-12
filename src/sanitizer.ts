@@ -1,5 +1,4 @@
-import * as crypto from "crypto";
-import { stringifyYaml } from "obsidian";
+import { createHash } from "crypto";
 
 const DEFAULT_SENSITIVE_KEY_PATTERNS = [
   /password/i,
@@ -56,8 +55,7 @@ export class YamlSanitizer {
       sanitizedYaml = this.redactRawYamlPreservingComments(input);
     } else {
       const redactedObj = this.redactObject(input);
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- Obsidian stringifyYaml accepts any and returns string
-      sanitizedYaml = String(stringifyYaml(redactedObj)).trim();
+      sanitizedYaml = this.serializeYamlNode(redactedObj, 0).trim();
     }
 
     const yamlHash = this.computeSha256(sanitizedYaml);
@@ -65,7 +63,74 @@ export class YamlSanitizer {
   }
 
   public computeSha256(content: string): string {
-    return crypto.createHash("sha256").update(content, "utf8").digest("hex");
+    return createHash("sha256").update(content, "utf8").digest("hex");
+  }
+
+  /**
+   * Serializes a sanitized JavaScript object/array/primitive tree into clean YAML
+   * without relying on `any`-typed external helpers.
+   */
+  private serializeYamlNode(node: unknown, indentLevel: number): string {
+    const indent = "  ".repeat(indentLevel);
+
+    if (node === null || node === undefined) {
+      return "null";
+    }
+    if (typeof node === "boolean" || typeof node === "number") {
+      return String(node);
+    }
+    if (typeof node === "string") {
+      return this.formatYamlScalar(node);
+    }
+    if (Array.isArray(node)) {
+      if (node.length === 0) return "[]";
+      return node
+        .map((item) => {
+          if (item !== null && typeof item === "object") {
+            const nested = this.serializeYamlNode(item, indentLevel + 1);
+            return `${indent}-\n${nested}`;
+          }
+          return `${indent}- ${this.serializeYamlNode(item, indentLevel + 1)}`;
+        })
+        .join("\n");
+    }
+    if (typeof node === "object") {
+      const entries = Object.entries(node as Record<string, unknown>);
+      if (entries.length === 0) return "{}";
+      return entries
+        .map(([key, val]) => {
+          const safeKey = /^[A-Za-z0-9_.-]+$/.test(key)
+            ? key
+            : JSON.stringify(key);
+          if (val !== null && typeof val === "object") {
+            if (Array.isArray(val) && val.length === 0) {
+              return `${indent}${safeKey}: []`;
+            }
+            if (!Array.isArray(val) && Object.keys(val).length === 0) {
+              return `${indent}${safeKey}: {}`;
+            }
+            const nested = this.serializeYamlNode(val, indentLevel + 1);
+            return `${indent}${safeKey}:\n${nested}`;
+          }
+          return `${indent}${safeKey}: ${this.serializeYamlNode(val, indentLevel + 1)}`;
+        })
+        .join("\n");
+    }
+
+    return JSON.stringify(String(node));
+  }
+
+  private formatYamlScalar(value: string): string {
+    if (value === "") return '""';
+    if (
+      /[:#{}[\],&*!|>'"%@`?-]/.test(value) ||
+      /^\s|\s$/.test(value) ||
+      /^(true|false|null|yes|no|on|off)$/i.test(value) ||
+      !Number.isNaN(Number(value))
+    ) {
+      return JSON.stringify(value);
+    }
+    return value;
   }
 
   /**
@@ -78,15 +143,12 @@ export class YamlSanitizer {
     const redactedLines = lines.map((line) => {
       const trimmed = line.trim();
 
-      // Leave blank lines and full-line comments completely untouched
       if (!trimmed || trimmed.startsWith("#")) {
         return line;
       }
 
-      // Separate trailing inline comment (e.g., `KEY: val # comment`) safely
       const { codePart, commentPart } = this.splitInlineComment(line);
 
-      // Pattern 1: List item env var (`- SECRET_KEY=myvalue` or `- "SECRET_KEY=myvalue"`)
       const listEnvMatch = codePart.match(
         /^(\s*-\s*)(["']?)([A-Za-z_][A-Za-z0-9_.-]*)\s*=\s*(.+?)\2(\s*)$/
       );
@@ -98,7 +160,6 @@ export class YamlSanitizer {
         return line;
       }
 
-      // Pattern 2: YAML mapping (`SECRET_KEY: myvalue` or `password: "myvalue"`)
       const mapMatch = codePart.match(
         /^(\s*)(["']?)([A-Za-z_][A-Za-z0-9_.-]*)\2(\s*:\s*)(.+?)(\s*)$/
       );
@@ -116,9 +177,6 @@ export class YamlSanitizer {
     return redactedLines.join("\n").trim();
   }
 
-  /**
-   * Splits a YAML line into its active content and any unquoted trailing `# comment`.
-   */
   private splitInlineComment(line: string): {
     codePart: string;
     commentPart: string;
@@ -190,7 +248,6 @@ export class YamlSanitizer {
 
   private isSafeVariableRef(val: string): boolean {
     const trimmed = val.replace(/^["']|["']$/g, "").trim();
-    // Preserve ${VAR_NAME} placeholders and already-masked values
     return (
       trimmed === "***" ||
       trimmed === "" ||

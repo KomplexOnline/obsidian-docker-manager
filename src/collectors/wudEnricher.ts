@@ -26,6 +26,18 @@ interface WudContainerRaw {
   labels?: Record<string, string>;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseWudContainerList(rawText: string): WudContainerRaw[] {
+  const parsed: unknown = JSON.parse(rawText);
+  if (!Array.isArray(parsed)) {
+    return [];
+  }
+  return parsed.filter((item): item is WudContainerRaw => isRecord(item));
+}
+
 export class WudEnricher {
   /**
    * Tests reachability of a WUD instance (`GET /api/containers`).
@@ -65,7 +77,7 @@ export class WudEnricher {
       return stacks;
     }
 
-    if (!Array.isArray(wudContainers) || wudContainers.length === 0) {
+    if (wudContainers.length === 0) {
       return stacks;
     }
 
@@ -148,7 +160,6 @@ export class WudEnricher {
     if (trimmed.startsWith("Basic ") || trimmed.startsWith("Bearer ")) {
       return trimmed;
     }
-    // Support plain "username:password" input by Base64-encoding it into a Basic header
     if (trimmed.includes(":")) {
       const encoded = Buffer.from(trimmed, "utf8").toString("base64");
       return `Basic ${encoded}`;
@@ -177,8 +188,6 @@ export class WudEnricher {
     };
 
     const res = await requestUrl(req);
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Obsidian RequestUrlResponse.json is typed as any
-    const payload: unknown = res.json;
-    return Array.isArray(payload) ? (payload as WudContainerRaw[]) : [];
+    return parseWudContainerList(res.text);
   }
 }
