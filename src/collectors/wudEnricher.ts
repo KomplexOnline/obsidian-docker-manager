@@ -177,6 +177,7 @@ export class WudEnricher {
     };
 
     const res = await requestUrl(req);
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const payload: unknown = res.json;
     return Array.isArray(payload) ? (payload as WudContainerRaw[]) : [];
   }

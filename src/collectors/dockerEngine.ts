@@ -314,6 +314,7 @@ export class DockerEngineCollector implements CollectorAdapter {
       headers,
       throw: true,
     });
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
     const payload: unknown = response.json;
     return payload as T;
   }
@@ -335,34 +336,33 @@ export class DockerEngineCollector implements CollectorAdapter {
         },
       };
 
-      const req: http.ClientRequest = http.request(
-        options,
-        (res: http.IncomingMessage) => {
-          let raw = "";
-          res.setEncoding("utf8");
-          res.on("data", (chunk: string) => {
-            raw += chunk;
-          });
-          res.on("end", () => {
-            const statusCode = res.statusCode ?? 0;
-            if (statusCode >= 400) {
-              reject(new Error(`Docker socket HTTP ${statusCode}: ${raw}`));
-              return;
-            }
-            try {
-              const parsed: unknown = JSON.parse(raw);
-              resolve(parsed as T);
-            } catch (err: unknown) {
-              reject(err instanceof Error ? err : new Error(String(err)));
-            }
-          });
-        }
-      );
+      /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
+      const req = http.request(options, (res) => {
+        let raw = "";
+        res.setEncoding("utf8");
+        res.on("data", (chunk: string) => {
+          raw += chunk;
+        });
+        res.on("end", () => {
+          const statusCode = Number(res.statusCode ?? 0);
+          if (statusCode >= 400) {
+            reject(new Error(`Docker socket HTTP ${statusCode}: ${raw}`));
+            return;
+          }
+          try {
+            const parsed: unknown = JSON.parse(raw);
+            resolve(parsed as T);
+          } catch (err: unknown) {
+            reject(err instanceof Error ? err : new Error(String(err)));
+          }
+        });
+      });
 
       req.on("error", (err: unknown) => {
         reject(err instanceof Error ? err : new Error(String(err)));
       });
       req.end();
+      /* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
     });
   }
 

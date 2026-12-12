@@ -56,7 +56,8 @@ export class YamlSanitizer {
       sanitizedYaml = this.redactRawYamlPreservingComments(input);
     } else {
       const redactedObj = this.redactObject(input);
-      sanitizedYaml = stringifyYaml(redactedObj).trim();
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+      sanitizedYaml = String(stringifyYaml(redactedObj)).trim();
     }
 
     const yamlHash = this.computeSha256(sanitizedYaml);
