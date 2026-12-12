@@ -314,7 +314,7 @@ export class DockerEngineCollector implements CollectorAdapter {
       headers,
       throw: true,
     });
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Obsidian RequestUrlResponse.json is typed as any
     const payload: unknown = response.json;
     return payload as T;
   }
@@ -336,7 +336,7 @@ export class DockerEngineCollector implements CollectorAdapter {
         },
       };
 
-      /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
+      /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access -- Node http types resolve as any in strict lint environment */
       const req = http.request(options, (res) => {
         let raw = "";
         res.setEncoding("utf8");
@@ -362,7 +362,7 @@ export class DockerEngineCollector implements CollectorAdapter {
         reject(err instanceof Error ? err : new Error(String(err)));
       });
       req.end();
-      /* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access */
+      /* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access -- End Node http suppression */
     });
   }
 

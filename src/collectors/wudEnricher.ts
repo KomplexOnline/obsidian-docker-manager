@@ -177,7 +177,7 @@ export class WudEnricher {
     };
 
     const res = await requestUrl(req);
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Obsidian RequestUrlResponse.json is typed as any
     const payload: unknown = res.json;
     return Array.isArray(payload) ? (payload as WudContainerRaw[]) : [];
   }

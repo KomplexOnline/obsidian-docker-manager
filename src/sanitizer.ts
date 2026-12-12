@@ -56,7 +56,7 @@ export class YamlSanitizer {
       sanitizedYaml = this.redactRawYamlPreservingComments(input);
     } else {
       const redactedObj = this.redactObject(input);
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- Obsidian stringifyYaml accepts any and returns string
       sanitizedYaml = String(stringifyYaml(redactedObj)).trim();
     }
 
