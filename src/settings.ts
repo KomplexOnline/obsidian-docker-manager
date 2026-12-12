@@ -25,7 +25,7 @@ export class DockerFleetSettingTab extends PluginSettingTab {
     containerEl.empty();
 
     new Setting(containerEl)
-      .setName("Odin Docker View Settings")
+      .setName("License & General")
       .setHeading();
 
     const isPro = this.plugin.licenseManager.isProActive();
