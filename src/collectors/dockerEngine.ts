@@ -93,14 +93,31 @@ interface NodeHttpModule {
   ): NodeHttpRequest;
 }
 
-function getNodeHttpModule(): NodeHttpModule {
-  const globalWithRequire = globalThis as {
-    require?: (id: string) => unknown;
+interface ElectronDesktopWindow {
+  require?: (id: string) => unknown;
+  process?: {
+    platform?: string;
   };
-  if (typeof globalWithRequire.require !== "function") {
+}
+
+function getDesktopWindow(): ElectronDesktopWindow {
+  return window as unknown as ElectronDesktopWindow;
+}
+
+function getNodeHttpModule(): NodeHttpModule {
+  const desktopWin = getDesktopWindow();
+  if (typeof desktopWin.require !== "function") {
     throw new Error("Node.js runtime is unavailable for local socket transport.");
   }
-  return globalWithRequire.require("http") as NodeHttpModule;
+  return desktopWin.require("http") as NodeHttpModule;
+}
+
+function isWindowsDesktop(): boolean {
+  const platform = getDesktopWindow().process?.platform;
+  if (typeof platform === "string") {
+    return platform === "win32";
+  }
+  return typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent);
 }
 
 export class DockerEngineCollector implements CollectorAdapter {
@@ -353,10 +370,9 @@ export class DockerEngineCollector implements CollectorAdapter {
   }
 
   private socketGet(socketPath: string, apiPath: string): Promise<unknown> {
-    const normalizedSocket =
-      process.platform === "win32"
-        ? socketPath.replace(/\//g, "\\")
-        : socketPath;
+    const normalizedSocket = isWindowsDesktop()
+      ? socketPath.replace(/\//g, "\\")
+      : socketPath;
 
     return new Promise<unknown>((resolve, reject) => {
       let nodeHttp: NodeHttpModule;
